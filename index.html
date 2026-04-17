@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบทดสอบการออกแบบเครื่องจักรกล</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .option-btn {
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+        .correct {
+            background-color: #d1fae5 !important;
+            border-color: #10b981 !important;
+            color: #065f46 !important;
+        }
+        .incorrect {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #991b1b !important;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="quiz-container" class="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden">
+        <!-- Progress Bar -->
+        <div class="h-2 bg-gray-100 w-full">
+            <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-300" style="width: 5%;"></div>
+        </div>
+
+        <div class="p-6">
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-6">
+                <span id="question-number" class="text-sm font-medium text-blue-600 bg-blue-50 px-3 py-1 rounded-full">ข้อที่ 1/20</span>
+                <button id="back-btn" class="text-gray-400 hover:text-gray-600 flex items-center gap-1 text-sm hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="Status15 19l-7-7 7-7" />
+                    </svg>
+                    ย้อนกลับ
+                </button>
+            </div>
+
+            <!-- Question Area -->
+            <div id="question-content" class="fade-in">
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 mb-6 leading-tight">
+                    โหลดข้อมูล...
+                </h2>
+
+                <div id="options-container" class="space-y-3">
+                    <!-- Options will be injected here -->
+                </div>
+
+                <!-- Explanation Area -->
+                <div id="explanation-container" class="mt-6 p-4 rounded-2xl bg-gray-50 border border-gray-100 hidden">
+                    <p id="explanation-status" class="font-bold mb-1"></p>
+                    <p id="explanation-text" class="text-sm text-gray-600"></p>
+                    <button id="next-btn" class="w-full mt-4 bg-blue-600 text-white py-3 rounded-xl font-medium shadow-lg shadow-blue-200 hover:bg-blue-700 transition-colors">
+                        ข้อถัดไป
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Screen (Hidden initially) -->
+    <div id="result-screen" class="hidden w-full max-w-md bg-white rounded-3xl shadow-xl p-8 text-center">
+        <div class="mb-6 inline-block p-4 bg-yellow-100 rounded-full">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-yellow-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+        </div>
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">ยินดีด้วย! คุณทำบททดสอบจบแล้ว</h2>
+        <p class="text-gray-500 mb-6">คะแนนของคุณคือ</p>
+        <div class="text-5xl font-black text-blue-600 mb-8"><span id="score-display">0</span>/20</div>
+        <button onclick="location.reload()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold shadow-xl shadow-blue-100">
+            ทำใหม่อีกครั้ง
+        </button>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                q: "คำกล่าวที่ว่า 'ความจำเป็นเป็นบ่อเกิดของการประดิษฐ์' สอดคล้องกับที่มาการออกแบบในข้อใด?",
+                a: ["การแก้ปัญหาในการดำเนินงาน", "การทำวิจัยและพัฒนา (R&D)", "การนำทฤษฎีพื้นฐานมาใช้", "การลอกเลียนแบบแล้วพัฒนา"],
+                correct: 0,
+                exp: "เมื่อเกิดปัญหาหรือความไม่สะดวกในการทำงาน มนุษย์จึงต้องคิดค้นเครื่องจักรเพื่อมาแก้ปัญหานั้นๆ"
+            },
+            {
+                q: "การวิจัยและพัฒนา (R&D) มักเกิดขึ้นหลังจากกระบวนการใด?",
+                a: ["การขายสินค้า", "การค้นพบทฤษฎีพื้นฐาน", "การซ่อมบำรุงเครื่องจักร", "การยกเลิกการผลิต"],
+                correct: 1,
+                exp: "หลังจากค้นพบทฤษฎีพื้นฐานทางวิทยาศาสตร์แล้ว R&D จะนำทฤษฎีนั้นมาประยุกต์สู่การออกแบบ"
+            },
+            {
+                q: "กรณีการออกแบบเครื่องจักรที่มีมากที่สุดคือกรณีใด?",
+                a: ["การสร้างเครื่องจักรใหม่จากศูนย์", "การออกแบบเครื่องจักรที่ใช้พลังงานนิวเคลียร์", "การปรับปรุงและพัฒนาเครื่องจักรที่มีอยู่แล้ว", "การออกแบบหุ่นยนต์เลียนแบบมนุษย์"],
+                correct: 2,
+                exp: "การพัฒนาจากของเดิม (Copy & Development) เป็นกรณีที่มีมากที่สุดในอุตสาหกรรม"
+            },
+            {
+                q: "C&D ในทางวิศวกรรมการออกแบบย่อมาจากอะไร?",
+                a: ["Calculate & Design", "Create & Deliver", "Copy & Development", "Control & Drive"],
+                correct: 2,
+                exp: "C&D คือ Copy & Development หมายถึงการศึกษาต้นแบบแล้วนำมาพัฒนาให้ดีขึ้น"
+            },
+            {
+                q: "ขั้นตอนแรกที่สำคัญที่สุดในการออกแบบเครื่องจักรกลคืออะไร?",
+                a: ["การวาดแบบ 3 มิติ", "การกำหนดความต้องการและขอบเขต", "การคำนวณความแข็งแรง", "การเลือกซื้อวัสดุ"],
+                correct: 1,
+                exp: "ต้องทราบความต้องการ (Need) และขอบเขตงานก่อนจึงจะเริ่มออกแบบได้ถูกต้อง"
+            },
+            {
+                q: "การเลือกวัสดุในการออกแบบต้องคำนึงถึงสิ่งใดเป็นหลัก?",
+                a: ["ความสวยงามเพียงอย่างเดียว", "ราคาถูกที่สุดเสมอ", "คุณสมบัติทางกลที่เหมาะสมกับงาน", "น้ำหนักต้องมากที่สุด"],
+                correct: 2,
+                exp: "คุณสมบัติทางกล เช่น ความแข็งแรง ความเหนียว และความต้านทานการกัดกร่อน เป็นหัวใจสำคัญ"
+            },
+            {
+                q: "ปัจจัยความปลอดภัย (Factor of Safety) คืออะไร?",
+                a: ["การทำประกันชีวิตให้คนงาน", "ค่าความเผื่อเพื่อป้องกันการล้มเหลว", "ความเร็วสูงสุดของเครื่องจักร", "จำนวนปุ่มหยุดฉุกเฉิน"],
+                correct: 1,
+                exp: "F.S. คือค่าที่ใช้ออกแบบให้เครื่องจักรรับภาระได้มากกว่าที่ใช้งานจริงเพื่อความปลอดภัย"
+            },
+            {
+                q: "การออกแบบเน้นที่ระบบเครื่องกลและความรู้ทางวิศวกรรม เรียกว่าอะไร?",
+                a: ["Art Design", "Fashion Design", "Mechanical Design", "Graphic Design"],
+                correct: 2,
+                exp: "Mechanical Design คือการออกแบบที่ใช้หลักวิศวกรรมและวิทยาศาสตร์เพื่อสร้างระบบเครื่องกล"
+            },
+            {
+                q: "ข้อใดคือเป้าหมายหลักของการออกแบบเครื่องจักรกล?",
+                a: ["ให้ทำงานได้มีประสิทธิภาพและปลอดภัย", "ให้มีสีสันสวยงามดึงดูดใจ", "ให้มีขนาดใหญ่ที่สุดเท่าที่จะทำได้", "ให้มีราคาแพงที่สุด"],
+                correct: 0,
+                exp: "ประสิทธิภาพและความปลอดภัยเป็นเป้าหมายสูงสุดของการออกแบบทางวิศวกรรม"
+            },
+            {
+                q: "ทำไมต้องมีการวิเคราะห์ความเค้น (Stress Analysis) ในการออกแบบ?",
+                a: ["เพื่อเลือกสีทาเครื่องจักร", "เพื่อให้ทราบว่าชิ้นส่วนจะหักหรือเสียหายหรือไม่", "เพื่อคำนวณเวลาในการผลิต", "เพื่อให้เครื่องจักรทำงานเร็วขึ้น"],
+                correct: 1,
+                exp: "การวิเคราะห์ความเค้นช่วยยืนยันว่าวัสดุที่เลือกสามารถทนแรงกระทำได้โดยไม่เสียหาย"
+            },
+            {
+                q: "การออกแบบที่ดีควรคำนึงถึง 'การบำรุงรักษา' อย่างไร?",
+                a: ["ออกแบบให้ไม่ต้องซ่อมตลอดกาล", "ออกแบบให้ถอดประกอบและเข้าถึงจุดซ่อมได้ง่าย", "ออกแบบให้มีชิ้นส่วนน้อยที่สุดโดยไม่สนการทำงาน", "ไม่ต้องคำนึงถึงเพราะเป็นหน้าที่ช่างซ่อม"],
+                correct: 1,
+                exp: "เครื่องจักรต้องสามารถซ่อมแซมและบำรุงรักษาได้สะดวกเพื่ออายุการใช้งานที่ยาวนาน"
+            },
+            {
+                q: "วัสดุประเภท 'พลาสติก ABS' มักถูกเลือกใช้ในส่วนใดของเครื่องจักรขนาดเล็ก?",
+                a: ["โครงสร้างรับแรงกระแทกสูง", "ส่วนที่เป็นเปลือกหุ้มหรือบอดี้", "ฟันเฟืองที่รับภาระหนัก", "เพลาส่งกำลัง"],
+                correct: 1,
+                exp: "พลาสติก ABS มีน้ำหนักเบา ขึ้นรูปง่าย และทนแรงกระแทกได้ดีในระดับหนึ่ง เหมาะกับโครงภายนอก"
+            },
+            {
+                q: "มาตรฐานการออกแบบ (Standard) มีประโยชน์อย่างไร?",
+                a: ["ทำให้หาอะไหล่ทดแทนได้ง่าย", "ทำให้เครื่องจักรมีราคาถูกลงมาก", "ทำให้ไม่ต้องใช้การคำนวณ", "ทำให้เครื่องจักรมีสีเดียวกันทั่วโลก"],
+                correct: 0,
+                exp: "มาตรฐานช่วยให้ชิ้นส่วนสามารถใช้ร่วมกันได้และมีความปลอดภัยที่ยอมรับได้สากล"
+            },
+            {
+                q: "การออกแบบในระบบอบแห้งที่ต้องใช้ฮีตเตอร์ไฟฟ้า ต้องคำนึงถึงปัจจัยใดเพิ่มเติม?",
+                a: ["ความต้านทานไฟฟ้าและความร้อน", "ความเร็วรอบของเพลา", "ความหนืดของน้ำมันหล่อลื่น", "ความดังของเสียง"],
+                correct: 0,
+                exp: "อุปกรณ์ทำความร้อนต้องพิจารณาเรื่องความปลอดภัยทางไฟฟ้าและการถ่ายเทความร้อน"
+            },
+            {
+                q: "หากต้องการให้เครื่องจักรมี 'ความปลอดภัยสูง' ควรทำอย่างไร?",
+                a: ["ใช้ชิ้นส่วนที่เหลือจากการใช้งานอื่น", "เพิ่มค่า Factor of Safety ให้เหมาะสม", "ลดความหนาของวัสดุลง", "ไม่ต้องทดสอบก่อนใช้งานจริง"],
+                correct: 1,
+                exp: "การเพิ่ม F.S. อย่างเหมาะสมช่วยให้เครื่องจักรทนทานต่อสภาวะที่ไม่คาดคิดได้"
+            },
+            {
+                q: "ข้อใดคือ 'Input' ของกระบวนการออกแบบเครื่องจักรกล?",
+                a: ["แบบสั่งผลิต", "ปัญหาหรือความต้องการของผู้ใช้", "เครื่องจักรที่ผลิตเสร็จแล้ว", "คู่มือการใช้งาน"],
+                correct: 1,
+                exp: "Input หรือจุดเริ่มต้นคือ 'ปัญหา' ที่ต้องการการแก้ไข"
+            },
+            {
+                q: "ชิ้นส่วนเครื่องจักรกลมาตรฐาน (Standard Parts) คือข้อใด?",
+                a: ["น็อต สกรู ตลับลูกปืน", "โครงสร้างเหล็กที่เชื่อมเอง", "ตัวถังเครื่องจักรที่ออกแบบพิเศษ", "วงจรไฟฟ้าที่เขียนขึ้นใหม่"],
+                correct: 0,
+                exp: "น็อต สกรู และตลับลูกปืน เป็นชิ้นส่วนที่มีขนาดมาตรฐานและหาซื้อได้ทั่วไป"
+            },
+            {
+                q: "การใช้ซอฟต์แวร์ CAD ในการออกแบบมีข้อดีอย่างไร?",
+                a: ["ช่วยให้ไม่ต้องใช้ความรู้ทางวิศวกรรม", "ช่วยให้เห็นภาพจำลองและแก้ไขได้ง่าย", "ช่วยให้ผลิตเครื่องจักรได้โดยไม่ต้องใช้คน", "ช่วยให้ราคาวัสดุลดลง"],
+                correct: 1,
+                exp: "CAD ช่วยในการทำภาพจำลอง วิเคราะห์ และตรวจสอบความผิดพลาดก่อนผลิตจริง"
+            },
+            {
+                q: "การเลือกมอเตอร์ในการออกแบบเครื่องจักร ต้องพิจารณาสิ่งใดเป็นหลัก?",
+                a: ["สีของมอเตอร์", "น้ำหนักของมอเตอร์อย่างเดียว", "กำลัง (Watt) และแรงบิด (Torque)", "ความยาวของสายไฟ"],
+                correct: 2,
+                exp: "กำลังและแรงบิดต้องเพียงพอที่จะขับเคลื่อนโหลดของเครื่องจักรได้"
+            },
+            {
+                q: "คุณธรรมของนักออกแบบเครื่องจักรกลที่สำคัญที่สุดคืออะไร?",
+                a: ["การลดต้นทุนให้เหลือน้อยที่สุดโดยไม่สนคุณภาพ", "การคำนึงถึงความปลอดภัยของผู้ใช้งานและสังคม", "การออกแบบให้เครื่องจักรเสียบ่อยๆ เพื่อขายอะไหล่", "การลอกเลียนแบบผลงานผู้อื่นโดยไม่อ้างอิง"],
+                correct: 1,
+                exp: "ความปลอดภัยและความรับผิดชอบต่อผู้ใช้งานเป็นจรรยาบรรณวิชาชีพที่สำคัญที่สุด"
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let userAnswers = [];
+
+        const qText = document.getElementById('question-text');
+        const optionsCont = document.getElementById('options-container');
+        const qNum = document.getElementById('question-number');
+        const progressBar = document.getElementById('progress-bar');
+        const backBtn = document.getElementById('back-btn');
+        const explanationCont = document.getElementById('explanation-container');
+        const expText = document.getElementById('explanation-text');
+        const expStatus = document.getElementById('explanation-status');
+        const nextBtn = document.getElementById('next-btn');
+
+        function loadQuestion() {
+            const data = quizData[currentQuestion];
+            
+            // UI Reset
+            explanationCont.classList.add('hidden');
+            optionsCont.innerHTML = '';
+            
+            // Set Progress
+            qNum.innerText = `ข้อที่ ${currentQuestion + 1}/${quizData.length}`;
+            progressBar.style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+            
+            // Show/Hide Back Button
+            backBtn.classList.toggle('hidden', currentQuestion === 0);
+
+            // Set Question Text
+            qText.innerText = data.q;
+
+            // Generate Options
+            data.a.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-4 rounded-2xl bg-white border-2 border-gray-100 hover:border-blue-200 hover:bg-blue-50 text-gray-700 font-medium";
+                btn.innerText = option;
+                btn.onclick = () => checkAnswer(index);
+                optionsCont.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex) {
+            const data = quizData[currentQuestion];
+            const buttons = optionsCont.getElementsByTagName('button');
+
+            // Disable all buttons after click
+            Array.from(buttons).forEach(btn => btn.disabled = true);
+
+            if (selectedIndex === data.correct) {
+                buttons[selectedIndex].classList.add('correct');
+                expStatus.innerText = "ถูกต้อง! 🎉";
+                expStatus.className = "font-bold mb-1 text-emerald-600";
+                if (!userAnswers[currentQuestion]) score++;
+            } else {
+                buttons[selectedIndex].classList.add('incorrect');
+                buttons[data.correct].classList.add('correct');
+                expStatus.innerText = "ยังไม่ถูกนะ...";
+                expStatus.className = "font-bold mb-1 text-red-600";
+            }
+
+            userAnswers[currentQuestion] = selectedIndex;
+            expText.innerText = data.exp;
+            explanationCont.classList.remove('hidden');
+            explanationCont.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+
+        nextBtn.onclick = () => {
+            if (currentQuestion < quizData.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        };
+
+        backBtn.onclick = () => {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion();
+            }
+        };
+
+        function showResult() {
+            document.getElementById('quiz-container').classList.add('hidden');
+            const resultScreen = document.getElementById('result-screen');
+            resultScreen.classList.remove('hidden');
+            document.getElementById('score-display').innerText = score;
+        }
+
+        // Initialize
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
